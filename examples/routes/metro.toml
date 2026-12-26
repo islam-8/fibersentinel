@@ -1,0 +1,32 @@
+name = "metro-20km"
+
+[instrument]
+pulse_width_ns = 100
+dx_m = 2.0
+range_m = 50000
+dynamic_range_db = 28
+
+[[element]]
+type = "fiber"
+length_km = 2.0
+
+[[element]]
+type = "connector"
+loss_db = 0.3
+reflectance_db = -45
+
+[[element]]
+type = "fiber"
+length_km = 8.0
+
+[[element]]
+type = "fusion_splice"
+loss_db = 0.1
+
+[[element]]
+type = "fiber"
+length_km = 10.0
+
+[[element]]
+type = "end"
+reflectance_db = -14.7

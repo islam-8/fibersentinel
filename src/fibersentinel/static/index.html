@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>FiberSentinel</title>
+<style>
+:root{color-scheme:light dark}
+body{font-family:system-ui,sans-serif;max-width:60rem;margin:2rem auto;padding:0 1rem}
+canvas{width:100%;height:auto;direction:ltr}
+.wrap{overflow-x:auto}
+table{border-collapse:collapse;width:100%}td,th{border-bottom:1px solid #8886;padding:.4rem;text-align:start}
+</style>
+</head>
+<body>
+<h1>FiberSentinel</h1>
+<p>ارفع ملف OTDR بصيغة SOR لتحليله.</p>
+<input type="file" id="f" accept=".sor">
+<p id="s" role="status"></p>
+<canvas id="c" width="960" height="360"></canvas>
+<div class="wrap"><table id="t"></table></div>
+<script>
+const $=id=>document.getElementById(id), fmt=(v,d)=>v==null?"-":v.toFixed(d);
+const row=(cells,tag)=>{const tr=document.createElement("tr");for(const c of cells){const e=document.createElement(tag);e.textContent=c;tr.append(e)}$("t").append(tr)};
+$("f").onchange=async()=>{
+  const file=$("f").files[0]; if(!file)return;
+  $("s").textContent="جارٍ التحليل…"; $("t").replaceChildren();
+  const g=$("c").getContext("2d"); g.clearRect(0,0,960,360);
+  try{
+    const res=await fetch("api/analyze",{method:"POST",body:file}), r=await res.json();
+    if(!res.ok)throw new Error(r.error);
+    $("s").textContent=`الطول ${fmt(r.end_position_m,1)} م، الفقد الكلي ${fmt(r.total_loss_db,2)} dB، التوهين ${fmt(r.attenuation_db_km,3)} dB/km، ORL ${fmt(r.orl_db,1)} dB`;
+    const {x_m:x,y_db:y}=r.trace, X=x.at(-1), top=Math.max(...y)*1.05||1;
+    const px=v=>v/X*960, py=v=>350-v/top*340;
+    g.strokeStyle="#1677cc";g.beginPath();x.forEach((v,i)=>g.lineTo(px(v),py(y[i])));g.stroke();
+    g.strokeStyle="#d9480f";g.fillStyle="#d9480f";
+    for(const e of r.events){g.beginPath();g.moveTo(px(e.position_m),0);g.lineTo(px(e.position_m),18);g.stroke();g.fillText(e.index,px(e.position_m)+2,12)}
+    row(["#","النوع","الموضع (م)","الفقد (dB)","الانعكاسية (dB)","ملاحظات"],"th");
+    for(const e of r.events)row([e.index,e.kind,fmt(e.position_m,1),fmt(e.loss_db,3),fmt(e.reflectance_db,1),e.flags.join(", ")],"td");
+  }catch(err){$("s").textContent="تعذّر التحليل: "+err.message}
+};
+</script>
+</body>
+</html>
